@@ -96,8 +96,17 @@ class RosterRulesTest {
                 FREE_AGENTS);
         assertEquals(WAIVER_GUARD, assertInstanceOf(Recommendation.Drop.class, declining).replacement());
 
-        // confirmed decline but nobody better: watched, never dropped for a worse player
-        assertInstanceOf(Recommendation.Watch.class,
+        // confirmed decline but nobody better: kept, never dropped for a worse player
+        assertEquals(new Recommendation.Keep("No free agent is worth more (2.00 vs 0.80)"),
                 RULES.recommend(form("Declining Star", null, 2.0, Form.COLD, CrowdSignal.CONFIRMED_DECLINE), FREE_AGENTS));
+    }
+
+    @Test
+    void aColdStarNoFreeAgentBeatsIsKept() {
+        // cold form skips keepGood, and no free agent is clearly better, yet watching him would say nothing
+        assertEquals(new Recommendation.Keep("No free agent is worth more (2.98 vs 0.80)"),
+                RULES.recommend(form("Cold Star", "Day-To-Day", 2.98, Form.COLD, CrowdSignal.NONE), FREE_AGENTS));
+        // a free agent worth a little more (0.8 vs 0.7, under the gap) is still a close call
+        assertInstanceOf(Recommendation.Watch.class, RULES.recommend(healthy("Close Call", 0.7, Form.COLD), FREE_AGENTS));
     }
 }

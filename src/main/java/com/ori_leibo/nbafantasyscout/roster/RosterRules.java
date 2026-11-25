@@ -19,7 +19,7 @@ public class RosterRules {
 
     public static final List<RosterRule> DEFAULT_ORDER = List.of(
             RosterRules::holdInjured, RosterRules::notPlaying, RosterRules::crowd, RosterRules::keepGood,
-            RosterRules::replaceWeak);
+            RosterRules::replaceWeak, RosterRules::keepUnbeaten);
 
     private final List<RosterRule> rules;
 
@@ -79,5 +79,14 @@ public class RosterRules {
     static Optional<Recommendation> replaceWeak(PlayerForm player, FreeAgents freeAgents) {
         return freeAgents.clearlyBetterThan(player).map(agent -> new Recommendation.Drop(agent,
                 "%s is worth %.2f more".formatted(agent.player().name(), agent.value() - player.value())));
+    }
+
+    // a cold or quiet spell doesn't matter when nobody on the wire is worth more: there is no one to swap him for
+    // (an empty pool, e.g. its only free agent went to a teammate, says nothing about him, so it stays undecided)
+    static Optional<Recommendation> keepUnbeaten(PlayerForm player, FreeAgents freeAgents) {
+        return freeAgents.best()
+                .filter(agent -> player.value() != null && agent.value() <= player.value())
+                .map(agent -> new Recommendation.Keep(
+                        "No free agent is worth more (%.2f vs %.2f)".formatted(player.value(), agent.value())));
     }
 }
