@@ -9,6 +9,8 @@
 <meta name="theme-color" content="#10141c">
 <link rel="icon" type="image/png" href="/img/favicon.png">
 <link rel="apple-touch-icon" href="/img/icon-180.png">
+<!-- installable on phones (home screen, full screen); no service worker, so every open loads the live site -->
+<link rel="manifest" href="/manifest.json">
 <meta property="og:title" content="Fantasy Scout">
 <meta property="og:description" content="Scout your NBA fantasy roster: keep, watch or drop, and the free agents heating up right now.">
 <meta property="og:image" content="https://nba-fantasy-scout-1.onrender.com/img/icon-180.png">
@@ -351,6 +353,8 @@
           </div>
         </form>
         <p class="aside">No league handy? <button type="button" class="link" id="sample">Try a sample roster</button></p>
+        <p class="aside install hidden"><button type="button" class="link" id="install">Install the app</button> on your phone, one tap from your home screen</p>
+        <p class="aside ios-install hidden">On iPhone: tap Share, then <b>Add to Home Screen</b> to keep Fantasy Scout as an app</p>
         <ul class="promises">
           <li><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>A verdict on every player</li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="#ff9440" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-6 1-9.5z"/></svg>Free agents heating up</li>
@@ -835,6 +839,29 @@
   document.getElementById('year').textContent = new Date().getFullYear();
   show('team');
   loadTicker();
+
+  // install: Android and desktop Chrome offer it through an event; iPhone only through Share > Add to Home Screen
+  (() => {
+    const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    if (installed) return;
+    let offer = null;
+    addEventListener('beforeinstallprompt', event => {
+      event.preventDefault();
+      offer = event;
+      document.querySelector('.install').classList.remove('hidden');
+    });
+    document.getElementById('install').addEventListener('click', async () => {
+      if (!offer) return;
+      offer.prompt();
+      await offer.userChoice;
+      offer = null;
+      document.querySelector('.install').classList.add('hidden');
+    });
+    addEventListener('appinstalled', () => document.querySelector('.install').classList.add('hidden'));
+    // iPhone and iPad Safari (iPadOS reports itself as a Mac with touch)
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (ios) document.querySelector('.ios-install').classList.remove('hidden');
+  })();
 </script>
 </body>
 </html>
