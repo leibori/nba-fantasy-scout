@@ -22,6 +22,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/recommendations")
 public class RecommendationController {
 
+    private static final String LIMIT = "limit must be between 1 and 100";
+
     private final RecommendationService recommendations;
 
     public RecommendationController(RecommendationService recommendations) {
@@ -34,7 +36,7 @@ public class RecommendationController {
     @Operation(summary = "Rising players (hot, early hot, returning), best value first; "
             + "scoring = points or categories, the configured format when left out; position = G, F or C")
     @GetMapping("/hot")
-    public List<PlayerFormResponse> hot(@RequestParam(defaultValue = "10") @Min(1) @Max(100) int limit,
+    public List<PlayerFormResponse> hot(@RequestParam(defaultValue = "10") @Min(value = 1, message = LIMIT) @Max(value = 100, message = LIMIT) int limit,
                                         @RequestParam(required = false) String scoring,
                                         @RequestParam(required = false) String position) {
         List<PlayerForm> forms = recommendations.hot(limit,
@@ -46,7 +48,7 @@ public class RecommendationController {
     @Operation(summary = "Biggest improvement in one Yahoo category: FG_PCT, FT_PCT, THREES, PTS, REB, AST, STL, BLK, TO")
     @GetMapping("/{category}")
     public List<CategoryChangeResponse> byCategory(@PathVariable String category,
-                                                   @RequestParam(defaultValue = "10") @Min(1) @Max(100) int limit) {
+                                                   @RequestParam(defaultValue = "10") @Min(value = 1, message = LIMIT) @Max(value = 100, message = LIMIT) int limit) {
         StatCategory parsed = parse(StatCategory.class, category, "category");
         return recommendations.byCategory(parsed, limit).stream()
                 .map(change -> CategoryChangeResponse.from(parsed.name(), change))

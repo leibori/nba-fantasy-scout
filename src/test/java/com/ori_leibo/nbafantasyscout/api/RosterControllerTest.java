@@ -107,9 +107,16 @@ class RosterControllerTest {
 
     @Test
     void aMissingRosterOrLeagueIsA400() throws Exception {
+        // the reason comes back as a sentence the page shows as it is
         mvc.perform(post("/api/v1/roster").contentType(MediaType.APPLICATION_JSON).content("""
                         {"myRoster": []}"""))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Add at least one player to your roster"));
+        // a very long name would cost CPU in the name matching, so it never gets there
+        mvc.perform(post("/api/v1/roster").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"myRoster\": [\"" + "a".repeat(61) + "\"]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("A player name is at most 60 characters"));
         mvc.perform(post("/api/v1/roster").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest());
         mvc.perform(post("/api/v1/roster/from-yahoo").contentType(MediaType.APPLICATION_JSON).content("""
@@ -117,7 +124,8 @@ class RosterControllerTest {
                 .andExpect(status().isBadRequest());
         mvc.perform(post("/api/v1/roster/from-yahoo").contentType(MediaType.APPLICATION_JSON).content("""
                         {"teamName": "My Team"}"""))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Enter your Yahoo league ID"));
 
         verify(rosterService, never()).advise(anyList(), anyList(), anyMap(), anyMap(), anyBoolean(), any());
         verify(yahoo, never()).read(anyLong(), anyString());

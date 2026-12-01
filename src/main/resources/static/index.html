@@ -45,7 +45,8 @@
   .hidden { display: none !important; }
 
   /* header */
-  header { position: sticky; top: 0; z-index: 10; background: rgba(16,20,28,.86); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  /* solid, so scrolled content never shows through behind it */
+  header { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--line); }
   .bar { display: flex; align-items: center; gap: 16px; height: 68px; }
   .brand { display: flex; align-items: center; margin-right: auto; }
   .brand img { height: 44px; width: auto; display: block; }
@@ -56,7 +57,8 @@
   .tabs button[aria-selected="true"] { background: var(--ball); color: #1a0d03; }
 
   /* ticker: a slow, quiet feed of who is rising */
-  .ticker { border-bottom: 1px solid var(--line); overflow: hidden; cursor: pointer; }
+  /* its height is kept from the first paint, so the page doesn't jump down when the players arrive */
+  .ticker { border-bottom: 1px solid var(--line); overflow: hidden; cursor: pointer; min-height: 38px; box-sizing: border-box; }
   .ticker .track { display: flex; gap: 36px; width: max-content; padding: 8px 0; animation: scroll 60s linear infinite; }
   .ticker:hover .track { animation-play-state: paused; }
   .tick { display: inline-flex; gap: 8px; align-items: baseline; font-size: 13px; white-space: nowrap; color: var(--muted); }
@@ -311,7 +313,7 @@
       <button role="tab" data-tab="category" aria-selected="false">Categories</button>
     </nav>
   </div>
-  <div class="ticker hidden" title="Who's heating up: open the full list"><div class="track"></div></div>
+  <div class="ticker" title="Who's heating up: open the full list"><div class="track"></div></div>
 </header>
 
 <main class="container">
@@ -579,17 +581,17 @@
   async function loadTicker() {
     try {
       const players = await call('/api/v1/recommendations/hot?limit=12&scoring=points');
-      if (!players.length) return;
+      if (!players.length) return hideTicker();
       const item = p => h('span', { class: 'tick' }, h('span', { class: 'live' }, formBadge(p.form).textContent),
         h('b', null, p.name), p.team, p.hotScore !== null ? h('span', { class: 'up' }, signed(p.hotScore, 2)) : null);
       // two copies side by side, so the scroll loops without a jump
       const track = document.querySelector('.ticker .track');
       track.replaceChildren(...players.map(item), ...players.map(item));
-      document.querySelector('.ticker').classList.remove('hidden');
       // the showcase skips injured players: "heating up" next to an OUT tag reads as a mistake
       showPreview(players.filter(p => !p.injuryStatus).slice(0, 3));
-    } catch (e) { /* the ticker is extra; the page works without it */ }
+    } catch (e) { hideTicker(); /* the ticker is extra; the page works without it */ }
   }
+  function hideTicker() { document.querySelector('.ticker').classList.add('hidden'); }
   document.querySelector('.ticker').addEventListener('click', () => show('hot'));
 
   // until the user scouts a team, the space under the form shows real output: who is heating up today
