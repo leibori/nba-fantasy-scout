@@ -30,23 +30,28 @@
 |---|---|
 | **Keep, watch or drop** | Enter a public Yahoo league ID, pick your team from the league's list, and get a verdict on every player you own, each drop paired with the free agent to pick up instead. The league's own format is read from Yahoo: points or 9-cat. No league? Type your roster. |
 | **Short on one stat** | The best free agents in any single category (blocks, threes, FG%, fewest turnovers...), ranked by this season's numbers against the league. |
-| **Who plays this week** | Games left this week for every player, the free agents worth streaming (value times games left), and the teams that play the most and fewest games. |
+| **Who plays this week** | Games left this week for every player, counted from the day a pickup can really play (today for a free agent, the waiver date for a claim, read from Yahoo), the free agents worth streaming (value times games left), and the teams that play the most and fewest games. |
 | **Who's heating up** | Players rising in their last 3 games against their own baseline, ranked by fantasy value, filterable by position and scoring format. |
 | **Category risers** | The biggest jump per game in one category (points, rebounds, blocks, FG%...), for 9-cat streaming. |
 | **What the crowd is doing** | Adds and drops from Sleeper, cross-checked with the stats: a confirmed breakout, hype, an early pickup nobody has noticed, or a panic drop worth holding. |
+| **On your home screen** | Install it on your phone like an app: a small popup offers it on Android, and shows the Add to Home Screen steps on iPhone. Every open loads the live site, so it is always up to date. |
 
 <p align="center">
-  <img src="docs/images/verdict.webp" alt="The verdict for a sample roster: three drops with the free agent to add, one player to watch" width="900">
+  <img src="docs/images/verdict.webp" alt="The verdict for a sample roster: two drops, each with the free agent to add instead" width="900">
 </p>
 
 <p align="center">
   <img src="docs/images/week.webp" alt="Stream this week: the teams with the most and fewest games left, and the best free agents to stream" width="900">
 </p>
 
+<p align="center">
+  <img src="docs/images/categories.webp" alt="Need a category: the best free agents in one stat, here points per game" width="900">
+</p>
+
 <table>
   <tr>
     <td width="66%"><img src="docs/images/heating-up.webp" alt="Players heating up, with value, heat score and last-3-games stats"></td>
-    <td width="34%"><img src="docs/images/phone.webp" alt="The scout form on a phone"></td>
+    <td width="34%"><img src="docs/images/phone.webp" alt="The scout form on a phone, with the popup to install it on the home screen"></td>
   </tr>
 </table>
 
@@ -55,14 +60,15 @@
 Two numbers per player, because "better than before" and "good right now" are different questions:
 
 - **Heat**: his last 3 games against his own earlier games, built from minutes, shot attempts and usage, not from
-  shooting luck. Early in the season, before he has 5 games, it compares with last season.
+  shooting luck. Early in the season, until he has 5 earlier games to compare with, it compares with last season.
 - **Value**: how good he is right now against every NBA player in real minutes this season, as a z-score. For 9-cat
   it sums the nine categories, with FG% and FT% weighted by volume; for points leagues it uses the league's own
   point values.
 
 Together they give a form (hot, returning, good, steady, cold), and a chain of rules turns form, value, injuries
 and crowd signals into the verdict. A player is dropped only when a healthy free agent is clearly better, by a
-margin set per format so that noise doesn't trigger swaps. A player whose team has played 3 games without him
+margin set per format so that noise doesn't trigger swaps, and a cold player is kept when nobody on the wire is
+worth more. A player whose team has played 3 games without him
 counts as not playing: his old form no longer counts, and he is never suggested as a pickup.
 
 ## Under the hood
@@ -79,8 +85,8 @@ counts as not playing: his old form no longer counts, and he is never suggested 
 | **Long jobs over HTTP** | `POST /sync/daily` returns **202** and a job to poll; a compare-and-set allows one sync at a time, and the job id tags every log line |
 | **Modern Java** | Sealed interfaces with pattern-matching `switch`, Strategy for scoring, Chain of Responsibility for roster rules, records, no Spring in the domain |
 | **Name matching** | ESPN, Yahoo and Sleeper share no ids: a hand-written normalizer and Levenshtein distance join them, and weak matches are flagged |
-| **Safe to share** | Content Security Policy and other security headers, a per-visitor limit on roster checks, a token on the sync endpoint |
-| **Tested** | 120 tests: JUnit 5, Mockito, `@WebMvcTest`, and Testcontainers against a real PostgreSQL, run by GitHub Actions on every push; a daily job checks that ESPN, Sleeper and Yahoo still answer in the same format |
+| **Safe to share** | Content Security Policy and other security headers, size limits on every input with clear error messages, a per-visitor limit on roster checks, a token on the sync endpoint; dependencies checked against known vulnerabilities |
+| **Tested** | 125 tests: JUnit 5, Mockito, `@WebMvcTest`, and Testcontainers against a real PostgreSQL, run by GitHub Actions on every push; a daily job checks that ESPN, Sleeper and Yahoo still answer in the same format |
 
 ## API
 
