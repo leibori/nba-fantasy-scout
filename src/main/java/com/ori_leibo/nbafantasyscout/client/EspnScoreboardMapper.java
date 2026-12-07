@@ -21,7 +21,9 @@ public class EspnScoreboardMapper {
             String home = "";
             String away = "";
             for (JsonNode competitor : event.path("competitions").path(0).path("competitors")) {
-                String team = competitor.path("team").path("abbreviation").asString("");
+                // a team not decided yet (an NBA Cup knockout slot) is "TBD" with a negative id: no team at all
+                boolean placeholder = competitor.path("team").path("id").asInt(0) < 0;
+                String team = placeholder ? "" : competitor.path("team").path("abbreviation").asString("");
                 if ("home".equals(competitor.path("homeAway").asString(""))) {
                     home = team;
                 } else {

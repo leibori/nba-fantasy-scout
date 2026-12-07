@@ -38,5 +38,12 @@ class EspnScoreboardMapperTest {
                   "competitions": [{"competitors": [{"homeAway": "home", "team": {"abbreviation": "BOS"}},
                                                     {"homeAway": "away", "team": {"abbreviation": "NY"}}]}]}]}"""));
         assertEquals(List.of(), mapper.games("{\"events\": []}"));
+
+        // the NBA Cup final before its teams are known (real, 11 Dec 2026): not a game for any team
+        assertEquals(List.of(), mapper.games("""
+                {"events": [{"season": {"type": 2}, "status": {"type": {"state": "pre"}},
+                  "competitions": [{"competitors": [
+                    {"homeAway": "home", "team": {"id": "-1", "abbreviation": "TBD"}},
+                    {"homeAway": "away", "team": {"id": "-2", "abbreviation": "TBD"}}]}]}]}"""));
     }
 }
